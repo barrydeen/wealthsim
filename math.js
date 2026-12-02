@@ -129,6 +129,7 @@ export function simulateWealth({
   savingsRate,
   returnRate,
   years,
+  startingBalance = 0,
   annualRaise = 0,
   promoBump = 0,
   promoEvery = 5,
@@ -147,11 +148,14 @@ export function simulateWealth({
   const points = [];
   const promotionYears = [];
 
-  let balance = 0;
-  let totalContributed = 0;
+  const seedBalance = Math.max(0, startingBalance || 0);
+  let balance = seedBalance;
+  let totalContributed = seedBalance;
 
   let crossoverYear = null;
-  let fiYear = null;
+  const initialExpenses0 = salary * (1 - savingsRate / 100);
+  const initialFiTarget0 = initialExpenses0 > 0 ? initialExpenses0 * 25 : 0;
+  let fiYear = initialFiTarget0 > 0 && seedBalance >= initialFiTarget0 ? 0 : null;
   let salaryMatchYear = null;
 
   const milestoneTargets = [100_000, 500_000, 1_000_000, 5_000_000, 10_000_000];
@@ -160,13 +164,13 @@ export function simulateWealth({
   points.push({
     year: 0,
     salary,
-    balance: 0,
-    contributed: 0,
+    balance: seedBalance,
+    contributed: seedBalance,
     growth: 0,
     annualContribution: 0,
     annualGrowth: 0,
-    annualExpenses: salary * (1 - savingsRate / 100),
-    passiveIncome4Pct: 0,
+    annualExpenses: initialExpenses0,
+    passiveIncome4Pct: seedBalance * 0.04,
     growthShare: 0,
     isPromotion: false,
   });
@@ -281,6 +285,7 @@ export function simulateWealth({
       returnRate,
       volatility,
       years,
+      startingBalance: seedBalance,
       seed: mcSeed,
       numPaths: 360,
       sampleCount: 18,
@@ -293,6 +298,7 @@ export function simulateWealth({
       savingsRate,
       returnRate,
       years,
+      startingBalance: seedBalance,
       annualRaise,
       promoBump,
       promoEvery,
@@ -329,6 +335,7 @@ export function runMonteCarlo({
   returnRate,
   volatility,
   years,
+  startingBalance = 0,
   seed = 42,
   numPaths = 360,
   sampleCount = 18,
@@ -369,12 +376,12 @@ export function runMonteCarlo({
   const finalFiTarget = lastYearSalary * (1 - savingsRate / 100) * 25;
 
   for (let p = 0; p < numPaths; p++) {
-    let bal = 0;
+    let bal = startingBalance;
     const keepSample = p % sampleStep === 0 && samplePaths.length < sampleCount;
     const pathArr = keepSample ? new Float64Array(years + 1) : null;
 
-    yearBuckets[0][p] = 0;
-    if (pathArr) pathArr[0] = 0;
+    yearBuckets[0][p] = startingBalance;
+    if (pathArr) pathArr[0] = startingBalance;
 
     for (let y = 1; y <= years; y++) {
       const mContrib = (salarySchedule[y - 1].salary * (savingsRate / 100)) / 12;

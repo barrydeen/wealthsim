@@ -208,6 +208,49 @@
           </div>
         </section>
 
+        <!-- Parameter 4: Starting Balance -->
+        <section class="param-card" data-accent="emerald">
+          <div class="param-top">
+            <div class="param-label-group">
+              <span class="param-index">04</span>
+              <label class="param-label" for="sliderStart">Starting Balance</label>
+            </div>
+            <div class="param-value-wrap">
+              <span class="value-prefix">$</span>
+              <input
+                type="text"
+                inputmode="numeric"
+                class="param-input"
+                id="inputStart"
+                value="0"
+                aria-label="Starting investment balance in dollars"
+              />
+            </div>
+          </div>
+
+          <div class="slider-wrap">
+            <input
+              type="range"
+              class="neon-slider slider-emerald"
+              id="sliderStart"
+              min="0"
+              max="500000"
+              step="5000"
+              value="0"
+            />
+          </div>
+
+          <div class="param-footer">
+            <div class="quick-chips" id="startChips">
+              <button class="chip active" data-val="0">$0</button>
+              <button class="chip" data-val="25000">$25K</button>
+              <button class="chip" data-val="100000">$100K</button>
+              <button class="chip" data-val="250000">$250K</button>
+            </div>
+            <span class="param-meta" id="metaStartImpact">Starting from scratch</span>
+          </div>
+        </section>
+
         <!-- WEALTH ANATOMY & ADVANCED STUDIO MODULE -->
         <section class="anatomy-card">
           <div class="deck-tab-bar">
@@ -389,7 +432,7 @@
               <span class="legend-item"><i class="swatch swatch-cyan"></i>Contributions</span>
               <span class="legend-item"><i class="swatch swatch-gold"></i>Compound Growth</span>
               <span class="legend-item legend-mc" id="legendMc" style="display:none">
-                <i class="swatch swatch-rose"></i>P10–P90 Volatility Fan
+                <i class="swatch swatch-rose"></i>P10–P90 Fan
               </span>
               <span class="legend-item legend-baseline" id="legendBaseline" style="display:none">
                 <i class="swatch swatch-violet"></i>

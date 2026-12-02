@@ -14,6 +14,7 @@ const state = {
   salary: 85000,
   savingsRate: 20,
   returnRate: 8.0,
+  startingBalance: 0,
   years: 30,
   // Advanced career & volatility parameters
   annualRaise: 0,
@@ -64,6 +65,11 @@ const els = {
   inputReturn: document.getElementById('inputReturn'),
   returnContext: document.getElementById('returnContext'),
   metaDoubling: document.getElementById('metaDoubling'),
+
+  sliderStart: document.getElementById('sliderStart'),
+  inputStart: document.getElementById('inputStart'),
+  startChips: document.getElementById('startChips'),
+  metaStartImpact: document.getElementById('metaStartImpact'),
 
   // Deck tabs & panes
   tabOverview: document.getElementById('tabOverview'),
@@ -271,6 +277,16 @@ function syncInputsFromState() {
   }
   paintSliderTrack(els.sliderReturn, '#d97706', '#fcd34d');
 
+  els.sliderStart.value = Math.min(500000, state.startingBalance);
+  if (document.activeElement !== els.inputStart) {
+    els.inputStart.value = Math.round(state.startingBalance).toLocaleString('en-US');
+  }
+  paintSliderTrack(els.sliderStart, '#059669', '#34d399');
+
+  els.startChips.querySelectorAll('.chip').forEach((chip) => {
+    chip.classList.toggle('active', Number(chip.dataset.val) === state.startingBalance);
+  });
+
   // Advanced sliders & switches
   els.sliderRaise.value = state.annualRaise;
   els.valRaise.textContent = `${state.annualRaise.toFixed(1)}%`;
@@ -333,6 +349,16 @@ function syncSimulation(snap = false) {
     els.metaDoubling.textContent = 'No compounding';
   }
 
+  // Starting Balance solo compounding callout
+  if (state.startingBalance > 0) {
+    const seedFinal = state.startingBalance * Math.pow(1 + state.returnRate / 100 / 12, state.years * 12);
+    els.metaStartImpact.textContent = `Grows to ${formatCompactUSD(seedFinal, 1)} alone`;
+    els.metaStartImpact.style.color = '#6ee7b7';
+  } else {
+    els.metaStartImpact.textContent = 'Starting from scratch';
+    els.metaStartImpact.style.color = '';
+  }
+
   // Live implied volatility readouts (scales directly with return rate!)
   const sigma = estimateVolatility(state.returnRate);
   els.mcToolbarSigma.textContent = `σ ${sigma.toFixed(0)}%`;
@@ -348,10 +374,15 @@ function syncSimulation(snap = false) {
   }
 
   if (currentSim.fiYear !== null) {
-    els.msFreedom.textContent = `Year ${currentSim.fiYear.toFixed(1)}`;
-    const yrIdx = Math.min(state.years, Math.max(1, Math.round(currentSim.fiYear)));
-    const expAtFi = currentSim.points[yrIdx] ? currentSim.points[yrIdx].annualExpenses : currentSim.annualExpenses;
-    els.msFreedomDesc.textContent = `Covers ${formatCompactUSD(expAtFi, 1)}/yr`;
+    if (currentSim.fiYear === 0) {
+      els.msFreedom.textContent = 'Already Free';
+      els.msFreedomDesc.textContent = `4% covers ${formatCompactUSD(currentSim.annualExpenses, 1)}/yr`;
+    } else {
+      els.msFreedom.textContent = `Year ${currentSim.fiYear.toFixed(1)}`;
+      const yrIdx = Math.min(state.years, Math.max(1, Math.round(currentSim.fiYear)));
+      const expAtFi = currentSim.points[yrIdx] ? currentSim.points[yrIdx].annualExpenses : currentSim.annualExpenses;
+      els.msFreedomDesc.textContent = `Covers ${formatCompactUSD(expAtFi, 1)}/yr`;
+    }
   } else if (currentSim.projectedFiYear !== null) {
     els.msFreedom.textContent = `Year ${currentSim.projectedFiYear.toFixed(0)}`;
     els.msFreedomDesc.textContent = `Target ${formatCompactUSD(currentSim.fiTarget, 1)}`;
@@ -566,7 +597,8 @@ function toggleBaseline() {
 
 function pinBaseline() {
   state.baselineSim = simulateWealth(state);
-  const sLabel = `${formatCompactUSD(state.salary, 0)} · ${state.savingsRate}% · ${state.returnRate}%`;
+  const startPrefix = state.startingBalance > 0 ? `${formatCompactUSD(state.startingBalance, 0)} + ` : '';
+  const sLabel = `${startPrefix}${formatCompactUSD(state.salary, 0)} · ${state.savingsRate}% · ${state.returnRate}%`;
   state.baselineName = sLabel;
 
   renderer.setBaseline(state.baselineSim);
@@ -635,6 +667,30 @@ els.sliderReturn.addEventListener('input', (e) => {
   onManualParamChange(true);
 });
 
+els.sliderStart.addEventListener('input', (e) => {
+  state.startingBalance = Number(e.target.value);
+  sound.playTick(state.startingBalance / 500000);
+  onManualParamChange(false);
+});
+
+els.inputStart.addEventListener('change', () => {
+  const num = Number(els.inputStart.value.replace(/[^0-9.]/g, ''));
+  if (!Number.isNaN(num) && num >= 0) {
+    state.startingBalance = Math.max(0, Math.min(50_000_000, Math.round(num)));
+    onManualParamChange(false);
+  } else {
+    syncInputsFromState();
+  }
+});
+
+els.startChips.addEventListener('click', (e) => {
+  const btn = e.target.closest('.chip');
+  if (!btn) return;
+  state.startingBalance = Number(btn.dataset.val);
+  sound.playTick(state.startingBalance / 500000);
+  onManualParamChange(false);
+});
+
 // Advanced career sliders
 els.sliderRaise.addEventListener('input', (e) => {
   state.annualRaise = Number(e.target.value);
@@ -701,7 +757,7 @@ els.inputReturn.addEventListener('change', () => {
   }
 });
 
-[els.inputSalary, els.inputSavings, els.inputReturn].forEach((inp) => {
+[els.inputSalary, els.inputSavings, els.inputReturn, els.inputStart].forEach((inp) => {
   inp.addEventListener('focus', () => inp.select());
   inp.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') inp.blur();

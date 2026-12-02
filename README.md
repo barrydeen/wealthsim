@@ -10,7 +10,7 @@ Built with zero runtime dependencies using native ES modules, Canvas 2D spring p
 
 ## Features
 
-- **Core Parameters**: Tactile sliders and direct click-to-type numeric inputs for **Annual Salary**, **Savings Rate**, and **Rate of Return**, plus `10Y / 20Y / 30Y / 40Y` horizons.
+- **Core Parameters**: Tactile sliders and direct click-to-type numeric inputs for **Annual Salary**, **Savings Rate**, **Rate of Return**, and **Starting Balance** (with live solo-compounding impact), plus `10Y / 20Y / 30Y / 40Y` horizons.
 - **Spring-Physics Motion**: Every curve, Y-axis grid scale, stacked bar, ratio bar, and KPI readout interpolates smoothly at 60/120fps via damped spring physics.
 - **Wealth Trajectory & Annual Snowball Views**:
   - **Wealth Trajectory**: Stacked luminous area chart separating *Contributions* from *Compound Growth*, with automatic **Tipping Point**, **$1M / $5M**, and **Financial Freedom (4% Rule)** beacons.
