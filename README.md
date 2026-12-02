@@ -1,5 +1,7 @@
 # WealthSim
 
+**Live Demo:** [barrydeen.github.io/wealthsim](https://barrydeen.github.io/wealthsim/)
+
 An interactive, spring-animated web studio for visualizing how **salary**, **savings rate**, **investment returns**, **career raises**, **promotions**, and **real market volatility** compound over time.
 
 Built with zero runtime dependencies using native ES modules, Canvas 2D spring physics, and Web Audio sound design—crafted for clear financial storytelling, presentations, and YouTube videos.
