@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WealthSim — Interactive Wealth &amp; Compounding Visualizer</title>
+  <meta name="description" content="Interactive spring-animated wealth, compounding, career growth, and Monte Carlo volatility visualizer." />
+  <meta property="og:title" content="WealthSim — Interactive Wealth &amp; Compounding Visualizer" />
+  <meta property="og:description" content="Visualize how salary, savings rate, investment returns, raises, promotions, and market volatility shape long-term wealth." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b0f17'/%3E%3Cpath d='M6 24C13 23.5 18 19 26 7' stroke='%23f59e0b' stroke-width='3.2' stroke-linecap='round' fill='none'/%3E%3Ccircle cx='26' cy='7' r='3' fill='%23fde68a'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Dynamic ambient radial backdrop that subtly responds to compounding momentum -->
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="ambient-orb orb-gold" id="orbGold"></div>
+    <div class="ambient-orb orb-cyan" id="orbCyan"></div>
+    <div class="ambient-grid"></div>
+  </div>
+
+  <div class="app-shell" id="appShell">
+    <!-- TOP STUDIO BAR -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 28 28" fill="none">
+            <path d="M4 22C11 21.5 16 18 24 5" stroke="url(#brandGrad)" stroke-width="2.6" stroke-linecap="round" />
+            <circle cx="24" cy="5" r="2.8" fill="#FCD34D" />
+            <path d="M4 22H24" stroke="rgba(255,255,255,0.16)" stroke-width="1.4" stroke-linecap="round" />
+            <defs>
+              <linearGradient id="brandGrad" x1="4" y1="22" x2="24" y2="5" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#38BDF8" />
+                <stop offset="0.55" stop-color="#F59E0B" />
+                <stop offset="1" stop-color="#FDE68A" />
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-title">WEALTHSIM</span>
+          <span class="brand-sub">Interactive Wealth Visualizer</span>
+        </div>
+      </div>
+
+      <!-- 1-Click Animated Story Presets -->
+      <nav class="preset-bar" id="presetBar" aria-label="Scenario presets"></nav>
+
+      <!-- Studio Action Controls -->
+      <div class="studio-actions">
+        <button class="action-btn" id="btnBaseline" title="Pin current curve as comparison baseline (B)">
+          <svg viewBox="0 0 18 18" fill="none" class="btn-icon">
+            <path d="M2.5 13.5C6.5 13 10.5 10.5 15.5 4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="2.5 2.5" />
+            <circle cx="15.5" cy="4.5" r="2" fill="currentColor" />
+          </svg>
+          <span id="baselineLabel">Pin Baseline</span>
+        </button>
+
+        <button class="action-btn action-btn-primary" id="btnPlay" title="Play animated growth timeline (Space)">
+          <svg viewBox="0 0 18 18" fill="none" class="btn-icon" id="playIcon">
+            <path d="M5.5 3.8L14.2 9L5.5 14.2V3.8Z" fill="currentColor" />
+          </svg>
+          <span id="playLabel">Replay</span>
+        </button>
+
+        <button class="icon-btn" id="btnSound" title="Toggle tactile sound effects (S)" aria-label="Toggle sound">
+          <svg viewBox="0 0 20 20" fill="none" id="soundIconOff">
+            <path d="M9.5 4.8L5.5 8H3V12H5.5L9.5 15.2V4.8Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
+            <path d="M13.5 8L17.5 12M17.5 8L13.5 12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+          </svg>
+          <svg viewBox="0 0 20 20" fill="none" id="soundIconOn" style="display:none">
+            <path d="M9.5 4.8L5.5 8H3V12H5.5L9.5 15.2V4.8Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
+            <path d="M13 7.3C14.1 8.1 14.7 9 14.7 10C14.7 11 14.1 11.9 13 12.7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+            <path d="M15.4 5.2C17.1 6.5 17.9 8.1 17.9 10C17.9 11.9 17.1 13.5 15.4 14.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+          </svg>
+        </button>
+
+        <button class="icon-btn" id="btnCinema" title="Cinema recording mode (C)" aria-label="Cinema mode">
+          <svg viewBox="0 0 20 20" fill="none">
+            <path d="M3.5 7.5V4.5C3.5 3.95 3.95 3.5 4.5 3.5H7.5M12.5 3.5H15.5C16.05 3.5 16.5 3.95 16.5 4.5V7.5M16.5 12.5V15.5C16.5 16.05 16.05 16.5 15.5 16.5H12.5M7.5 16.5H4.5C3.95 16.5 3.5 16.05 3.5 15.5V12.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- MAIN INTERACTIVE STAGE -->
+    <main class="stage">
+      <!-- LEFT: TACTILE PARAMETER DECK -->
+      <aside class="control-deck" aria-label="Simulation parameters">
+        <!-- Parameter 1: Salary -->
+        <section class="param-card" data-accent="blue">
+          <div class="param-top">
+            <div class="param-label-group">
+              <span class="param-index">01</span>
+              <label class="param-label" for="sliderSalary">Annual Salary</label>
+            </div>
+            <div class="param-value-wrap">
+              <span class="value-prefix">$</span>
+              <input
+                type="text"
+                inputmode="numeric"
+                class="param-input"
+                id="inputSalary"
+                value="85,000"
+                aria-label="Annual salary in dollars"
+              />
+            </div>
+          </div>
+
+          <div class="slider-wrap">
+            <input
+              type="range"
+              class="neon-slider slider-blue"
+              id="sliderSalary"
+              min="25000"
+              max="500000"
+              step="1000"
+              value="85000"
+            />
+          </div>
+
+          <div class="param-footer">
+            <div class="quick-chips" id="salaryChips">
+              <button class="chip" data-val="50000">$50K</button>
+              <button class="chip" data-val="85000">$85K</button>
+              <button class="chip" data-val="150000">$150K</button>
+              <button class="chip" data-val="250000">$250K</button>
+            </div>
+            <span class="param-meta" id="metaSalary">$7,083 / mo</span>
+          </div>
+        </section>
+
+        <!-- Parameter 2: Savings Rate -->
+        <section class="param-card" data-accent="cyan">
+          <div class="param-top">
+            <div class="param-label-group">
+              <span class="param-index">02</span>
+              <label class="param-label" for="sliderSavings">Savings Rate</label>
+            </div>
+            <div class="param-value-wrap">
+              <input
+                type="text"
+                inputmode="numeric"
+                class="param-input param-input-sm"
+                id="inputSavings"
+                value="20"
+                aria-label="Savings rate percentage"
+              />
+              <span class="value-suffix">%</span>
+            </div>
+          </div>
+
+          <div class="slider-wrap">
+            <input
+              type="range"
+              class="neon-slider slider-cyan"
+              id="sliderSavings"
+              min="1"
+              max="80"
+              step="1"
+              value="20"
+            />
+          </div>
+
+          <div class="param-footer">
+            <span class="param-meta strong-cyan" id="metaSavingsAmt">$17,000/yr · $1,417/mo</span>
+            <span class="param-meta" id="metaExpenses">Lives on $68K/yr</span>
+          </div>
+        </section>
+
+        <!-- Parameter 3: Rate of Return -->
+        <section class="param-card" data-accent="gold">
+          <div class="param-top">
+            <div class="param-label-group">
+              <span class="param-index">03</span>
+              <label class="param-label" for="sliderReturn">Rate of Return</label>
+            </div>
+            <div class="param-value-wrap">
+              <input
+                type="text"
+                inputmode="decimal"
+                class="param-input param-input-sm"
+                id="inputReturn"
+                value="8.0"
+                aria-label="Annual rate of return percentage"
+              />
+              <span class="value-suffix">%</span>
+            </div>
+          </div>
+
+          <div class="slider-wrap">
+            <input
+              type="range"
+              class="neon-slider slider-gold"
+              id="sliderReturn"
+              min="0"
+              max="15"
+              step="0.25"
+              value="8"
+            />
+          </div>
+
+          <div class="param-footer">
+            <span class="context-pill" id="returnContext">S&P 500 (Inflation-Adj.)</span>
+            <span class="param-meta" id="metaDoubling">Doubles every 9.0 yrs</span>
+          </div>
+        </section>
+
+        <!-- WEALTH ANATOMY & ADVANCED STUDIO MODULE -->
+        <section class="anatomy-card">
+          <div class="deck-tab-bar">
+            <div class="deck-tabs" role="tablist" aria-label="Insights and advanced controls">
+              <button class="deck-tab active" id="tabOverview" role="tab" aria-selected="true">Overview</button>
+              <button class="deck-tab" id="tabAdvanced" role="tab" aria-selected="false">
+                Advanced
+                <span class="adv-dot" id="advActiveDot" style="display:none"></span>
+              </button>
+            </div>
+            <span class="anatomy-ratio" id="growthRatioText">76% compounding</span>
+          </div>
+
+          <!-- TAB 1: OVERVIEW -->
+          <div class="deck-pane active" id="paneOverview">
+            <div class="anatomy-top">
+              <div class="ratio-bar" role="img" aria-label="Contributions versus compound growth ratio">
+                <div class="ratio-seg ratio-contrib" id="ratioContrib" style="width: 24%"></div>
+                <div class="ratio-seg ratio-growth" id="ratioGrowth" style="width: 76%"></div>
+              </div>
+
+              <div class="ratio-labels">
+                <span class="r-lbl"><i class="dot dot-cyan"></i>Your Savings <strong id="pctContrib">24%</strong></span>
+                <span class="r-lbl"><i class="dot dot-gold"></i>Compound Growth <strong id="pctGrowth">76%</strong></span>
+              </div>
+            </div>
+
+            <div class="milestone-grid">
+              <div class="milestone-box">
+                <div class="ms-head">
+                  <span class="ms-dot ms-dot-gold"></span>
+                  <span class="ms-label">Tipping Point</span>
+                </div>
+                <div class="ms-val" id="msCrossover">Year 11.4</div>
+                <div class="ms-desc" id="msCrossoverDesc">Returns beat savings</div>
+              </div>
+
+              <div class="milestone-box">
+                <div class="ms-head">
+                  <span class="ms-dot ms-dot-emerald"></span>
+                  <span class="ms-label">Freedom (4% Rule)</span>
+                </div>
+                <div class="ms-val" id="msFreedom">Year 28.0</div>
+                <div class="ms-desc" id="msFreedomDesc">Covers $68K/yr</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 2: ADVANCED (Career Raises, Promotions & Monte Carlo) -->
+          <div class="deck-pane" id="paneAdvanced">
+            <div class="adv-group">
+              <div class="adv-row-head">
+                <label class="adv-label" for="sliderRaise">Annual Raise</label>
+                <div class="adv-val-group">
+                  <span class="adv-meta-tag" id="metaFinalSalary" style="display:none">Yr 30: $85K</span>
+                  <span class="adv-val val-emerald" id="valRaise">0.0%</span>
+                </div>
+              </div>
+              <input
+                type="range"
+                class="neon-slider slider-sm slider-emerald"
+                id="sliderRaise"
+                min="0"
+                max="10"
+                step="0.5"
+                value="0"
+              />
+            </div>
+
+            <div class="adv-group">
+              <div class="adv-row-head">
+                <label class="adv-label" for="sliderPromo">Big Promotions</label>
+                <div class="adv-val-group">
+                  <div class="cadence-pills" id="promoCadence" role="group" aria-label="Promotion frequency">
+                    <button class="cad-btn" data-every="3">3Y</button>
+                    <button class="cad-btn active" data-every="5">5Y</button>
+                    <button class="cad-btn" data-every="7">7Y</button>
+                  </div>
+                  <span class="adv-val val-violet" id="valPromo">+0%</span>
+                </div>
+              </div>
+              <input
+                type="range"
+                class="neon-slider slider-sm slider-violet"
+                id="sliderPromo"
+                min="0"
+                max="35"
+                step="5"
+                value="0"
+              />
+            </div>
+
+            <div class="adv-mc-row">
+              <div class="adv-mc-info">
+                <span class="adv-label">Monte Carlo Volatility</span>
+                <span class="adv-mc-sub" id="mcVolSub">Implied σ = 15.6% (auto-scaled)</span>
+              </div>
+              <div class="adv-mc-controls">
+                <button class="mini-icon-btn" id="btnReshuffleSide" title="Reshuffle market paths (R)" aria-label="Reshuffle simulation">
+                  <svg viewBox="0 0 18 18" fill="none">
+                    <path d="M14.5 9A5.5 5.5 0 1 1 12.9 5.1M14.5 3.5V6.5H11.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                </button>
+                <button class="toggle-switch" id="toggleMcSide" role="switch" aria-checked="false" aria-label="Toggle Monte Carlo simulation">
+                  <span class="toggle-knob"></span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </aside>
+
+      <!-- RIGHT: HERO VISUALIZATION ARENA -->
+      <section class="visual-stage">
+        <!-- TELEMETRY HERO HEADER -->
+        <div class="telemetry-strip">
+          <div class="hero-kpi">
+            <div class="kpi-eyebrow">
+              <span>Projected Wealth at Year <strong id="horizonNum">30</strong></span>
+              <span class="delta-badge" id="deltaBadge" style="display:none"></span>
+              <span class="mc-pill-badge" id="mcRangeBadge" style="display:none"></span>
+            </div>
+            <div class="hero-number" id="kpiTotal">$2,115,914</div>
+          </div>
+
+          <div class="sub-kpis">
+            <div class="sub-kpi">
+              <span class="sub-kpi-label"><i class="dot dot-cyan"></i>Total Contributed</span>
+              <span class="sub-kpi-val" id="kpiContrib">$510,000</span>
+            </div>
+
+            <div class="sub-kpi">
+              <span class="sub-kpi-label"><i class="dot dot-gold"></i>Compound Growth</span>
+              <div class="sub-kpi-row">
+                <span class="sub-kpi-val val-gold" id="kpiGrowth">$1,605,914</span>
+                <span class="mult-pill" id="kpiMultiplier">4.1×</span>
+              </div>
+            </div>
+
+            <div class="sub-kpi">
+              <span class="sub-kpi-label"><i class="dot dot-emerald"></i>Annual Passive (4%)</span>
+              <span class="sub-kpi-val val-emerald" id="kpiPassive">$84,637<small>/yr</small></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- CANVAS STAGE CARD -->
+        <div class="chart-card" id="chartCard">
+          <div class="chart-toolbar">
+            <div class="toolbar-left">
+              <div class="segmented" role="tablist" aria-label="Chart view">
+                <button class="seg-btn active" id="viewTrajectory" role="tab" aria-selected="true">
+                  Wealth Trajectory
+                </button>
+                <button class="seg-btn" id="viewCashflow" role="tab" aria-selected="false">
+                  Annual Snowball
+                </button>
+              </div>
+
+              <div class="mc-toolbar-group">
+                <button class="mc-toggle-btn" id="btnMonteCarlo" title="Toggle Monte Carlo volatility simulation (M)">
+                  <svg viewBox="0 0 18 18" fill="none" class="btn-icon">
+                    <path d="M2 13C5 12.5 8 10.5 16 4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" opacity="0.45" />
+                    <path d="M2 13C6 12.8 10 11.8 16 9.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" opacity="0.45" />
+                    <path d="M2 13L5.2 11.4L7.8 12.2L10.8 8.3L13.2 9.4L16 6.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                  <span>Monte Carlo</span>
+                  <span class="mc-sigma-tag" id="mcToolbarSigma">σ 16%</span>
+                </button>
+                <button class="mc-reshuffle-btn" id="btnReshuffle" title="Reshuffle market paths (R)" style="display:none" aria-label="Reshuffle paths">
+                  <svg viewBox="0 0 18 18" fill="none">
+                    <path d="M14.5 9A5.5 5.5 0 1 1 12.9 5.1M14.5 3.5V6.5H11.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <div class="legend-strip">
+              <span class="legend-item"><i class="swatch swatch-cyan"></i>Contributions</span>
+              <span class="legend-item"><i class="swatch swatch-gold"></i>Compound Growth</span>
+              <span class="legend-item legend-mc" id="legendMc" style="display:none">
+                <i class="swatch swatch-rose"></i>P10–P90 Volatility Fan
+              </span>
+              <span class="legend-item legend-baseline" id="legendBaseline" style="display:none">
+                <i class="swatch swatch-violet"></i>
+                <span id="legendBaselineText">Baseline</span>
+                <button class="legend-clear" id="btnClearBaseline" title="Clear baseline">&times;</button>
+              </span>
+            </div>
+
+            <div class="horizon-group" role="group" aria-label="Time horizon">
+              <button class="hor-btn" data-years="10">10Y</button>
+              <button class="hor-btn" data-years="20">20Y</button>
+              <button class="hor-btn active" data-years="30">30Y</button>
+              <button class="hor-btn" data-years="40">40Y</button>
+            </div>
+          </div>
+
+          <div class="canvas-container" id="canvasContainer">
+            <canvas id="wealthCanvas"></canvas>
+
+            <!-- Interactive Floating Glass Inspector -->
+            <div class="hover-tooltip" id="hoverTooltip" aria-hidden="true">
+              <div class="tt-header">
+                <span class="tt-year" id="ttYear">Year 15</span>
+                <span class="tt-share" id="ttShare">54% compounding</span>
+              </div>
+              <div class="tt-total" id="ttTotal">$492,410</div>
+              <div class="tt-rows">
+                <div class="tt-row">
+                  <span><i class="dot dot-cyan"></i>Contributed</span>
+                  <strong id="ttContrib">$255,000</strong>
+                </div>
+                <div class="tt-row">
+                  <span><i class="dot dot-gold"></i>Compound Growth</span>
+                  <strong class="val-gold" id="ttGrowth">$237,410</strong>
+                </div>
+                <div class="tt-divider"></div>
+                <div class="tt-row" id="ttSalaryRow" style="display:none">
+                  <span>Salary (that yr)</span>
+                  <strong id="ttSalary">$112K/yr</strong>
+                </div>
+                <div class="tt-row">
+                  <span>Annual Return (that yr)</span>
+                  <strong class="val-gold" id="ttAnnualGrowth">$36,200/yr</strong>
+                </div>
+                <div class="tt-row">
+                  <span>4% Safe Withdrawal</span>
+                  <strong class="val-emerald" id="ttPassive">$19,696/yr</strong>
+                </div>
+                <div class="tt-mc-block" id="ttMcBlock" style="display:none">
+                  <div class="tt-divider"></div>
+                  <div class="tt-row">
+                    <span class="tt-mc-label">Lucky Market (P90)</span>
+                    <strong class="val-emerald" id="ttMcP90">$820K</strong>
+                  </div>
+                  <div class="tt-row">
+                    <span class="tt-mc-label">Median (P50)</span>
+                    <strong class="val-gold" id="ttMcP50">$470K</strong>
+                  </div>
+                  <div class="tt-row">
+                    <span class="tt-mc-label">Unlucky (P10)</span>
+                    <strong class="val-coral" id="ttMcP10">$260K</strong>
+                  </div>
+                </div>
+                <div class="tt-row tt-baseline-row" id="ttBaselineRow" style="display:none">
+                  <span><i class="dot dot-violet"></i>vs Baseline</span>
+                  <strong id="ttBaselineDelta">+$120K</strong>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- SUBTLE KEYBOARD SHORTCUT BAR (Hidden automatically in Cinema Mode) -->
+    <footer class="shortcut-bar" id="shortcutBar">
+      <div class="shortcut-items">
+        <span><kbd>1</kbd>–<kbd>5</kbd> Presets</span>
+        <span><kbd>Space</kbd> Replay</span>
+        <span><kbd>B</kbd> Pin Baseline</span>
+        <span><kbd>M</kbd> Monte Carlo</span>
+        <span><kbd>R</kbd> Reshuffle</span>
+        <span><kbd>V</kbd> Switch View</span>
+        <span><kbd>C</kbd> Cinema Mode</span>
+      </div>
+      <div class="shortcut-note">Hover anywhere on the curve to inspect year-by-year compounding</div>
+    </footer>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
