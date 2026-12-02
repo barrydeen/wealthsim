@@ -1,4 +1,4 @@
-import { computeNiceTicks, formatCompactUSD, sampleSimulationAt } from './math.js';
+import { computeNiceTicks, formatCompactUSD, sampleSimulationAt } from './math.js?v=20261202c';
 
 const CURVE_SAMPLES = 96;
 

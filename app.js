@@ -5,9 +5,9 @@ import {
   formatCompactUSD,
   formatFullUSD,
   getReturnContext,
-} from './math.js';
-import { WealthRenderer } from './renderer.js';
-import { sound } from './audio.js';
+} from './math.js?v=20261202c';
+import { WealthRenderer } from './renderer.js?v=20261202c';
+import { sound } from './audio.js?v=20261202c';
 
 // Core simulation parameters (mutable state)
 const state = {
@@ -673,15 +673,27 @@ els.sliderStart.addEventListener('input', (e) => {
   onManualParamChange(false);
 });
 
-els.inputStart.addEventListener('change', () => {
-  const num = Number(els.inputStart.value.replace(/[^0-9.]/g, ''));
+const applyStartInput = (rawVal, finalize = false) => {
+  const cleaned = rawVal.replace(/[^0-9.]/g, '');
+  if (cleaned === '') {
+    if (finalize) {
+      state.startingBalance = 0;
+      onManualParamChange(false);
+    }
+    return;
+  }
+  const num = Number(cleaned);
   if (!Number.isNaN(num) && num >= 0) {
     state.startingBalance = Math.max(0, Math.min(50_000_000, Math.round(num)));
     onManualParamChange(false);
-  } else {
+  } else if (finalize) {
     syncInputsFromState();
   }
-});
+};
+
+els.inputStart.addEventListener('input', (e) => applyStartInput(e.target.value, false));
+els.inputStart.addEventListener('change', (e) => applyStartInput(e.target.value, true));
+els.inputStart.addEventListener('blur', () => syncInputsFromState());
 
 els.startChips.addEventListener('click', (e) => {
   const btn = e.target.closest('.chip');
@@ -726,36 +738,48 @@ els.toggleMcSide.addEventListener('click', toggleMonteCarlo);
 els.btnReshuffle.addEventListener('click', reshuffleMonteCarlo);
 els.btnReshuffleSide.addEventListener('click', reshuffleMonteCarlo);
 
-// Direct numeric editing
-els.inputSalary.addEventListener('change', () => {
-  const num = Number(els.inputSalary.value.replace(/[^0-9.]/g, ''));
-  if (!Number.isNaN(num) && num > 0) {
+// Direct numeric editing (updates live as you type—great for mobile keypads—and formats on blur)
+const applySalaryInput = (rawVal, finalize = false) => {
+  const cleaned = rawVal.replace(/[^0-9.]/g, '');
+  const num = Number(cleaned);
+  if (cleaned !== '' && !Number.isNaN(num) && num > 0) {
     state.salary = Math.max(10000, Math.min(2000000, Math.round(num)));
     onManualParamChange(true);
-  } else {
+  } else if (finalize) {
     syncInputsFromState();
   }
-});
+};
+els.inputSalary.addEventListener('input', (e) => applySalaryInput(e.target.value, false));
+els.inputSalary.addEventListener('change', (e) => applySalaryInput(e.target.value, true));
+els.inputSalary.addEventListener('blur', () => syncInputsFromState());
 
-els.inputSavings.addEventListener('change', () => {
-  const num = Number(els.inputSavings.value.replace(/[^0-9.]/g, ''));
-  if (!Number.isNaN(num)) {
+const applySavingsInput = (rawVal, finalize = false) => {
+  const cleaned = rawVal.replace(/[^0-9.]/g, '');
+  const num = Number(cleaned);
+  if (cleaned !== '' && !Number.isNaN(num)) {
     state.savingsRate = Math.max(1, Math.min(90, Math.round(num)));
     onManualParamChange(true);
-  } else {
+  } else if (finalize) {
     syncInputsFromState();
   }
-});
+};
+els.inputSavings.addEventListener('input', (e) => applySavingsInput(e.target.value, false));
+els.inputSavings.addEventListener('change', (e) => applySavingsInput(e.target.value, true));
+els.inputSavings.addEventListener('blur', () => syncInputsFromState());
 
-els.inputReturn.addEventListener('change', () => {
-  const num = Number(els.inputReturn.value.replace(/[^0-9.]/g, ''));
-  if (!Number.isNaN(num)) {
+const applyReturnInput = (rawVal, finalize = false) => {
+  const cleaned = rawVal.replace(/[^0-9.]/g, '');
+  const num = Number(cleaned);
+  if (cleaned !== '' && !Number.isNaN(num)) {
     state.returnRate = Math.max(0, Math.min(20, Math.round(num * 4) / 4));
     onManualParamChange(true);
-  } else {
+  } else if (finalize) {
     syncInputsFromState();
   }
-});
+};
+els.inputReturn.addEventListener('input', (e) => applyReturnInput(e.target.value, false));
+els.inputReturn.addEventListener('change', (e) => applyReturnInput(e.target.value, true));
+els.inputReturn.addEventListener('blur', () => syncInputsFromState());
 
 [els.inputSalary, els.inputSavings, els.inputReturn, els.inputStart].forEach((inp) => {
   inp.addEventListener('focus', () => inp.select());
