@@ -105,8 +105,8 @@ export class WealthRenderer {
   _bindResize() {
     const updateSize = () => {
       const rect = this.container.getBoundingClientRect();
-      this.width = Math.max(300, rect.width);
-      this.height = Math.max(240, rect.height);
+      this.width = Math.max(240, rect.width);
+      this.height = Math.max(130, rect.height);
       this.dpr = Math.min(window.devicePixelRatio || 1, 2);
       this.canvas.width = Math.round(this.width * this.dpr);
       this.canvas.height = Math.round(this.height * this.dpr);
@@ -117,7 +117,7 @@ export class WealthRenderer {
   }
 
   _bindPointer() {
-    const onMove = (e) => {
+    const updateFromEvent = (e) => {
       const rect = this.canvas.getBoundingClientRect();
       const pad = this._getPadding();
       const x = e.clientX - rect.left;
@@ -136,11 +136,33 @@ export class WealthRenderer {
       this.hoverActive = false;
     };
 
-    this.canvas.addEventListener('pointermove', onMove);
+    this.canvas.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'touch') updateFromEvent(e);
+    });
+    this.canvas.addEventListener('pointermove', updateFromEvent);
     this.canvas.addEventListener('pointerleave', onLeave);
+
+    // Dismiss touch tooltip if user taps anywhere outside the canvas
+    window.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'touch' && e.target !== this.canvas && this.hoverActive) {
+        this.hoverActive = false;
+      }
+    });
+  }
+
+  _isCompact() {
+    return this.width < 600;
   }
 
   _getPadding() {
+    if (this._isCompact()) {
+      return {
+        top: 22,
+        right: 64,
+        bottom: 28,
+        left: 48,
+      };
+    }
     return {
       top: 38,
       right: 92,
@@ -481,13 +503,14 @@ export class WealthRenderer {
   }
 
   _drawGridAndAxes(ctx) {
+    const compact = this._isCompact();
     const pad = this._getPadding();
     const plotW = this.width - pad.left - pad.right;
     const plotH = this.height - pad.top - pad.bottom;
     const baseY = pad.top + plotH;
 
-    const { ticks } = computeNiceTicks(this.dispMaxY, 5);
-    ctx.font = '500 11px "JetBrains Mono", monospace';
+    const { ticks } = computeNiceTicks(this.dispMaxY, compact ? 4 : 5);
+    ctx.font = compact ? '500 9.5px "JetBrains Mono", monospace' : '500 11px "JetBrains Mono", monospace';
     ctx.textAlign = 'right';
     ctx.textBaseline = 'middle';
 
@@ -507,14 +530,14 @@ export class WealthRenderer {
       ctx.stroke();
 
       ctx.fillStyle = `rgba(148, 163, 184, ${0.78 * edgeFade})`;
-      ctx.fillText(tickVal === 0 ? '$0' : formatCompactUSD(tickVal, 1), pad.left - 12, y);
+      ctx.fillText(tickVal === 0 ? '$0' : formatCompactUSD(tickVal, compact ? 0 : 1), pad.left - (compact ? 7 : 12), y);
     }
 
     const years = this.sim.params.years;
-    const xStep = years <= 10 ? 2 : 5;
+    const xStep = compact ? (years <= 10 ? 2 : years <= 20 ? 5 : 10) : (years <= 10 ? 2 : 5);
     ctx.textAlign = 'center';
     ctx.textBaseline = 'top';
-    ctx.font = '500 11px "JetBrains Mono", monospace';
+    ctx.font = compact ? '500 9.5px "JetBrains Mono", monospace' : '500 11px "JetBrains Mono", monospace';
 
     if (this.viewMode === 'cashflow') {
       const slotW = plotW / years;
@@ -525,11 +548,11 @@ export class WealthRenderer {
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.moveTo(Math.round(x) + 0.5, baseY);
-        ctx.lineTo(Math.round(x) + 0.5, baseY + 5);
+        ctx.lineTo(Math.round(x) + 0.5, baseY + 4);
         ctx.stroke();
 
         ctx.fillStyle = 'rgba(148, 163, 184, 0.72)';
-        ctx.fillText(`Yr ${yr}`, x, baseY + 11);
+        ctx.fillText(`Yr ${yr}`, x, baseY + (compact ? 7 : 11));
       }
     } else {
       for (let yr = 0; yr <= years; yr += xStep) {
@@ -538,11 +561,11 @@ export class WealthRenderer {
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.moveTo(Math.round(x) + 0.5, baseY);
-        ctx.lineTo(Math.round(x) + 0.5, baseY + 5);
+        ctx.lineTo(Math.round(x) + 0.5, baseY + 4);
         ctx.stroke();
 
         ctx.fillStyle = 'rgba(148, 163, 184, 0.72)';
-        ctx.fillText(yr === 0 ? 'Start' : `Yr ${yr}`, x, baseY + 11);
+        ctx.fillText(yr === 0 ? (compact ? '0' : 'Start') : `Yr ${yr}`, x, baseY + (compact ? 7 : 11));
       }
     }
   }
@@ -941,7 +964,7 @@ export class WealthRenderer {
       ctx.fillRect(-3.4, -3.4, 6.8, 6.8);
       ctx.restore();
 
-      if (yr === labelYr) {
+      if (yr === labelYr && !this._isCompact()) {
         const tag = `↑ +${this.sim.params.promoBump}% promo`;
         ctx.font = '600 10.5px "Plus Jakarta Sans", sans-serif';
         const tw = ctx.measureText(tag).width;
@@ -967,11 +990,12 @@ export class WealthRenderer {
   }
 
   _drawRightMarginLabels(ctx, pad, baseY, tipTotal, tipContrib) {
+    const compact = this._isCompact();
     ctx.save();
-    const labelX = Math.min(this.width - 82, tipTotal.x + 11);
+    const labelX = Math.min(this.width - (compact ? 56 : 82), tipTotal.x + (compact ? 8 : 11));
     const placedY = [];
 
-    const tryPlaceY = (desiredY, minGap = 24) => {
+    const tryPlaceY = (desiredY, minGap = compact ? 20 : 24) => {
       let y = Math.max(pad.top + 8, Math.min(baseY - 10, desiredY));
       for (const py of placedY) {
         if (Math.abs(y - py) < minGap) {
@@ -984,14 +1008,14 @@ export class WealthRenderer {
     };
 
     // 1. Primary Expected Wealth pill (always highest priority)
-    const endLabel = formatCompactUSD(tipTotal.val, 2);
-    ctx.font = '700 11.5px "JetBrains Mono", monospace';
+    const endLabel = formatCompactUSD(tipTotal.val, compact ? 1 : 2);
+    ctx.font = compact ? '700 10px "JetBrains Mono", monospace' : '700 11.5px "JetBrains Mono", monospace';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
     const mainY = tryPlaceY(this._valToY(tipTotal.val));
     const tw = ctx.measureText(endLabel).width;
 
-    this._roundRect(ctx, labelX - 5, mainY - 11.5, tw + 10, 23, 7);
+    this._roundRect(ctx, labelX - 4, mainY - (compact ? 9.5 : 11.5), tw + 8, compact ? 19 : 23, 6);
     ctx.fillStyle = 'rgba(245, 158, 11, 0.16)';
     ctx.fill();
     ctx.strokeStyle = 'rgba(252, 211, 77, 0.45)';
@@ -1004,28 +1028,28 @@ export class WealthRenderer {
     if (this.mcAlpha > 0.25 && this.revealProgress > 0.85) {
       ctx.save();
       ctx.globalAlpha = this.mcAlpha;
-      ctx.font = '600 10.5px "JetBrains Mono", monospace';
+      ctx.font = compact ? '600 9px "JetBrains Mono", monospace' : '600 10.5px "JetBrains Mono", monospace';
 
       const p90Val = this.dispP90[CURVE_SAMPLES];
-      const p90Y = tryPlaceY(this._valToY(p90Val), 22);
+      const p90Y = tryPlaceY(this._valToY(p90Val), compact ? 18 : 22);
       ctx.fillStyle = '#6EE7B7';
-      ctx.fillText(`P90 ${formatCompactUSD(p90Val, 1)}`, labelX - 2, p90Y);
+      ctx.fillText(compact ? formatCompactUSD(p90Val, 1) : `P90 ${formatCompactUSD(p90Val, 1)}`, labelX - 1, p90Y);
 
       const p10Val = this.dispP10[CURVE_SAMPLES];
-      const p10Y = tryPlaceY(this._valToY(p10Val), 22);
+      const p10Y = tryPlaceY(this._valToY(p10Val), compact ? 18 : 22);
       ctx.fillStyle = '#FDA4AF';
-      ctx.fillText(`P10 ${formatCompactUSD(p10Val, 1)}`, labelX - 2, p10Y);
+      ctx.fillText(compact ? formatCompactUSD(p10Val, 1) : `P10 ${formatCompactUSD(p10Val, 1)}`, labelX - 1, p10Y);
       ctx.restore();
     }
 
     // 3. Contributions label (cyan) if room permits
     if (this.revealProgress > 0.92) {
       const rawCY = this._valToY(tipContrib.val);
-      const tooClose = placedY.some((py) => Math.abs(rawCY - py) < 20);
+      const tooClose = placedY.some((py) => Math.abs(rawCY - py) < (compact ? 17 : 20));
       if (!tooClose) {
-        ctx.font = '600 10.5px "JetBrains Mono", monospace';
+        ctx.font = compact ? '600 9px "JetBrains Mono", monospace' : '600 10.5px "JetBrains Mono", monospace';
         ctx.fillStyle = 'rgba(125, 211, 252, 0.85)';
-        ctx.fillText(formatCompactUSD(tipContrib.val, 1), labelX, rawCY);
+        ctx.fillText(formatCompactUSD(tipContrib.val, compact ? 0 : 1), labelX, rawCY);
       }
     }
 
@@ -1147,9 +1171,10 @@ export class WealthRenderer {
 
     items.sort((a, b) => b.priority - a.priority);
 
+    const compact = this._isCompact();
     const placedBoxes = [];
     ctx.save();
-    ctx.font = '600 11px "Plus Jakarta Sans", sans-serif';
+    ctx.font = compact ? '600 9.5px "Plus Jakarta Sans", sans-serif' : '600 11px "Plus Jakarta Sans", sans-serif';
 
     for (const item of items) {
       if (item.type === 'fi') {
@@ -1459,18 +1484,19 @@ export class WealthRenderer {
 
     // Final-year annual snowball callout on the right margin
     if (this.revealProgress > 0.92) {
+      const compact = this._isCompact();
       const finalGrowth = this.dispAnnualGrowth[years];
       const finalContrib = this.dispAnnualContrib[years];
       const topY = this._valToY(finalContrib + finalGrowth);
-      const labelX = pad.left + plotW + 10;
+      const labelX = pad.left + plotW + (compact ? 6 : 10);
 
       ctx.save();
-      const gTag = `+${formatCompactUSD(finalGrowth, 0)}/yr`;
-      ctx.font = '700 11.5px "JetBrains Mono", monospace';
+      const gTag = compact ? `+${formatCompactUSD(finalGrowth, 0)}` : `+${formatCompactUSD(finalGrowth, 0)}/yr`;
+      ctx.font = compact ? '700 9.5px "JetBrains Mono", monospace' : '700 11.5px "JetBrains Mono", monospace';
       const tw = ctx.measureText(gTag).width;
-      const clampedY = Math.max(pad.top + 12, Math.min(baseY - 28, topY + 12));
+      const clampedY = Math.max(pad.top + 12, Math.min(baseY - 24, topY + 10));
 
-      this._roundRect(ctx, labelX - 4, clampedY - 12, tw + 10, 24, 7);
+      this._roundRect(ctx, labelX - 3, clampedY - (compact ? 9.5 : 12), tw + 8, compact ? 19 : 24, 6);
       ctx.fillStyle = 'rgba(245, 158, 11, 0.16)';
       ctx.fill();
       ctx.strokeStyle = 'rgba(252, 211, 77, 0.45)';
@@ -1483,10 +1509,10 @@ export class WealthRenderer {
       ctx.fillText(gTag, labelX + 1, clampedY + 0.5);
 
       const cY = this._valToY(finalContrib * 0.5);
-      if (Math.abs(cY - clampedY) > 26) {
-        ctx.font = '600 10.5px "JetBrains Mono", monospace';
+      if (Math.abs(cY - clampedY) > 22) {
+        ctx.font = compact ? '600 9px "JetBrains Mono", monospace' : '600 10.5px "JetBrains Mono", monospace';
         ctx.fillStyle = 'rgba(125, 211, 252, 0.85)';
-        ctx.fillText(`${formatCompactUSD(finalContrib, 0)}/yr`, labelX, cY);
+        ctx.fillText(compact ? formatCompactUSD(finalContrib, 0) : `${formatCompactUSD(finalContrib, 0)}/yr`, labelX, cY);
       }
       ctx.restore();
     }

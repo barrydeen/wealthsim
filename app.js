@@ -512,16 +512,17 @@ function updateHoverTooltip(info) {
     els.ttBaselineRow.style.display = 'none';
   }
 
-  const ttW = 248;
-  const ttH = 186 + (sample.mc ? 72 : 0) + (hasCareerGrowth ? 22 : 0) + (baselineSample ? 24 : 0);
-  let tx = x + 22;
-  if (tx + ttW > width - 14) {
-    tx = x - ttW - 22;
+  const ttW = els.hoverTooltip.offsetWidth || 248;
+  const ttH = els.hoverTooltip.offsetHeight || (186 + (sample.mc ? 72 : 0) + (hasCareerGrowth ? 22 : 0) + (baselineSample ? 24 : 0));
+  const offset = width < 600 ? 12 : 22;
+  let tx = x + offset;
+  if (tx + ttW > width - 10) {
+    tx = x - ttW - offset;
   }
-  tx = Math.max(12, Math.min(width - ttW - 12, tx));
+  tx = Math.max(8, Math.min(width - ttW - 8, tx));
 
-  let ty = Math.min(y - ttH * 0.42, height - ttH - 14);
-  ty = Math.max(12, ty);
+  let ty = Math.min(y - ttH * 0.42, height - ttH - 10);
+  ty = Math.max(8, ty);
 
   els.hoverTooltip.style.transform = `translate3d(${Math.round(tx)}px, ${Math.round(ty)}px, 0)`;
 }

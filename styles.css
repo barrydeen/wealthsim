@@ -1494,6 +1494,7 @@ body {
   width: 7px;
   height: 7px;
   border-radius: 50%;
+  flex-shrink: 0;
 }
 
 .dot-cyan {
@@ -1542,32 +1543,377 @@ body {
   margin-right: 4px;
 }
 
-/* RESPONSIVE FALLBACK FOR NARROW SCREENS */
-@media (max-width: 1180px) {
-  body {
-    overflow-y: auto;
-  }
-  .app-shell {
-    height: auto;
-    min-height: 100vh;
-  }
+/* RESPONSIVE FALLBACK FOR TABLETS & MOBILE (ZERO DESKTOP IMPACT > 1024px) */
+@media (max-width: 1180px) and (min-width: 961px) {
   .stage {
-    grid-template-columns: 1fr;
-  }
-  .canvas-container {
-    min-height: 420px;
-  }
-  .telemetry-strip {
-    flex-direction: column;
-    align-items: flex-start;
+    grid-template-columns: 332px minmax(0, 1fr);
+    gap: 14px;
   }
   .sub-kpis {
-    width: 100%;
-    flex-wrap: wrap;
     gap: 16px;
   }
   .sub-kpi {
+    padding-left: 14px;
+  }
+}
+
+@media (max-width: 960px) {
+  html,
+  body {
+    height: auto;
+    min-height: 100%;
+    overflow: visible;
+    overflow-x: clip;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .app-shell {
+    height: auto;
+    min-height: 100dvh;
+    width: 100%;
+    max-width: 100%;
+    padding: 8px 12px 28px;
+    gap: 8px;
+    overflow-x: clip;
+  }
+
+  /* 2-row tidy topbar: Row 1 Brand + Actions, Row 2 Swipeable Presets */
+  .topbar {
+    flex-wrap: wrap;
+    gap: 8px;
+    min-height: 0;
+  }
+
+  .brand {
+    order: 1;
+    gap: 8px;
+  }
+
+  .brand-mark {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+  }
+
+  .brand-title {
+    font-size: 0.85rem;
+  }
+
+  .brand-sub {
+    display: none;
+  }
+
+  .studio-actions {
+    order: 2;
+    gap: 6px;
+  }
+
+  .action-btn {
+    height: 32px;
+    padding: 0 10px;
+    font-size: 0.72rem;
+    gap: 5px;
+  }
+
+  .icon-btn {
+    width: 32px;
+    height: 32px;
+  }
+
+  /* Hide desktop-only Cinema button & keyboard shortcut footer on mobile */
+  #btnCinema,
+  .shortcut-bar {
+    display: none !important;
+  }
+
+  .preset-bar {
+    order: 3;
+    flex: 1 0 100%;
+    max-width: 100%;
+    padding: 3px;
+    gap: 4px;
+  }
+
+  .preset-pill {
+    font-size: 0.72rem;
+    padding: 5px 11px;
+  }
+
+  /* STAGE: Chart FIRST (sticky!) + Scrollable Parameter Deck BELOW */
+  .stage {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  .visual-stage {
+    order: 1;
+    position: sticky;
+    top: 0;
+    z-index: 25;
+    gap: 8px;
+    padding-top: 4px;
+    padding-bottom: 6px;
+    background: linear-gradient(180deg, rgba(6, 8, 13, 0.98) 0%, rgba(6, 8, 13, 0.94) 92%, rgba(6, 8, 13, 0) 100%);
+    backdrop-filter: blur(14px);
+  }
+
+  .control-deck {
+    order: 2;
+    gap: 10px;
+  }
+
+  /* Compact Telemetry Strip inside sticky visualizer */
+  .telemetry-strip {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    padding: 9px 12px;
+    border-radius: 13px;
+  }
+
+  .hero-kpi {
+    gap: 1px;
+  }
+
+  .kpi-eyebrow {
+    font-size: 0.64rem;
+    flex-wrap: wrap;
+    gap: 5px;
+    white-space: normal;
+  }
+
+  .delta-badge,
+  .mc-pill-badge {
+    font-size: 0.62rem;
+    padding: 1px 6px;
+  }
+
+  .hero-number {
+    font-size: clamp(1.5rem, 6.5vw, 2.05rem);
+  }
+
+  .sub-kpis {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    padding-top: 6px;
+    border-top: 1px solid rgba(255, 255, 255, 0.065);
+  }
+
+  .sub-kpi {
     padding-left: 0;
     border-left: none;
+    gap: 1px;
+    min-width: 0;
+  }
+
+  .sub-kpi-label {
+    font-size: 0.6rem;
+    gap: 4px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .sub-kpi-row {
+    gap: 4px;
+    flex-wrap: nowrap;
+  }
+
+  .sub-kpi-val {
+    font-size: 0.82rem;
+  }
+
+  .sub-kpi-val small {
+    font-size: 0.62rem;
+  }
+
+  .mult-pill {
+    font-size: 0.58rem;
+    padding: 1px 4px;
+  }
+
+  /* Compact Sticky Chart Card */
+  .chart-card {
+    border-radius: 13px;
+  }
+
+  .chart-toolbar {
+    flex-wrap: wrap;
+    padding: 6px 9px;
+    gap: 5px 6px;
+  }
+
+  .toolbar-left {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: nowrap;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .seg-btn {
+    font-size: 0.65rem;
+    padding: 3px 7px;
+  }
+
+  .mc-toggle-btn {
+    font-size: 0.65rem;
+    padding: 3px 7px;
+    gap: 4px;
+  }
+
+  .mc-toggle-btn .btn-icon {
+    width: 12px;
+    height: 12px;
+  }
+
+  .mc-sigma-tag {
+    display: none;
+  }
+
+  .mc-reshuffle-btn {
+    width: 24px;
+    height: 24px;
+  }
+
+  /* Hide redundant legend on small screens */
+  .legend-strip {
+    display: none;
+  }
+
+  .horizon-group {
+    margin-left: auto;
+    padding: 2px;
+    gap: 2px;
+    flex-shrink: 0;
+  }
+
+  .hor-btn {
+    font-size: 0.63rem;
+    padding: 2px 6px;
+  }
+
+  .canvas-container {
+    height: 174px;
+    min-height: 158px;
+    max-height: 24vh;
+    touch-action: pan-y;
+  }
+
+  /* Compact Hover/Tap Tooltip on Mobile */
+  .hover-tooltip {
+    width: 204px;
+    padding: 10px 12px;
+    border-radius: 11px;
+  }
+
+  .tt-total {
+    font-size: 1.08rem;
+    margin-bottom: 6px;
+  }
+
+  .tt-row {
+    font-size: 0.68rem;
+  }
+
+  /* Thumb-friendly Parameter Cards below sticky chart */
+  .param-card,
+  .anatomy-card {
+    padding: 13px 14px;
+    border-radius: 14px;
+  }
+
+  .param-top {
+    margin-bottom: 8px;
+  }
+
+  .param-input {
+    font-size: 1.24rem;
+    width: 96px;
+  }
+
+  .param-input-sm {
+    width: 56px;
+  }
+
+  .slider-wrap {
+    height: 30px;
+    margin-bottom: 8px;
+  }
+
+  .neon-slider {
+    height: 8px;
+  }
+
+  .neon-slider::-webkit-slider-thumb {
+    width: 25px;
+    height: 25px;
+  }
+
+  .neon-slider::-moz-range-thumb {
+    width: 25px;
+    height: 25px;
+  }
+
+  .slider-sm {
+    height: 7px;
+  }
+
+  .slider-sm::-webkit-slider-thumb {
+    width: 22px;
+    height: 22px;
+  }
+
+  .slider-sm::-moz-range-thumb {
+    width: 22px;
+    height: 22px;
+  }
+
+  .param-footer {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .param-meta {
+    font-size: 0.7rem;
+  }
+
+  .anatomy-card {
+    flex: none;
+    gap: 12px;
+  }
+
+  .deck-pane.active {
+    gap: 12px;
+  }
+
+  .adv-group {
+    gap: 8px;
+  }
+}
+
+@media (max-width: 440px) {
+  .brand-title {
+    letter-spacing: 0.12em;
+    font-size: 0.8rem;
+  }
+
+  #baselineLabel {
+    display: none;
+  }
+
+  #btnBaseline {
+    padding: 0 9px;
+  }
+
+  .canvas-container {
+    height: 162px;
+  }
+
+  .sub-kpi-val {
+    font-size: 0.74rem;
   }
 }
